@@ -13,6 +13,9 @@
 #include <string>
 #include <iostream>
 
+using namespace std;
+static const vector<string> kDecs = { "AMediaCodec:low_latency=1:dv=0:acquire=latest:ndk_codec=1:java=0:copy=0:surface=1:image=1:async=1", "FFmpeg"};
+
 enum { // custom enum
     MEDIA_ERROR = -1,
     MEDIA_INFO,
@@ -122,15 +125,16 @@ static void ApplySurface(PlayerRef* r, bool destroySurface = false)
             p->setDecoders(MediaType::Video, {"AMediaCodec:async=1:dv=1:image=0:surface=" + std::to_string((intptr_t)r->surface)});
         }
     } else {
-        p->setDecoders(MediaType::Video, {"AMediaCodec:dv=0:acquire=latest:ndk_codec=1:java=0:copy=0:surface=1:image=1:async=1:low_latency=1", "FFmpeg"});
+        p->setDecoders(MediaType::Video, kDecs);
         if (r->vulkan) {
-            p->setProperty("video.decoder", "surface=0"); // surface is not supported yet
-            if (r->width <= 0 || r->height <= 0) // TODO: required by vk. BUS_ADRALN
-                return;
+            p->setProperty("video.decoder", "surface=1:image=1"); // Import decoder AHardwareBuffers into Vulkan.
             VulkanRenderAPI vkra{};
             //vkra.debug = 1; // crash if no layer found
             std::clog << r->width << "x" << r->height << "device_index: " << vkra.device_index << std::endl;
             p->setRenderAPI(&vkra, r->surface);
+        } else {
+            GLRenderAPI glra{};
+            p->setRenderAPI(&glra, r->surface);
         }
         p->updateNativeSurface(r->surface, r->width, r->height);
     }
@@ -182,9 +186,8 @@ MDK_JNI(jlong, MDKPlayer_nativeCreate)
     //p->setDecoders(MediaType::Audio, {"AMediaCodec:java=0", "FFmpeg"}); // AMediaCodec: higher cpu? FIXME: wrong result on x86
    // name: c2.android.hevc.decoder,c2.qti.hevc.decoder.low_latency,c2.qti.hevc.decoder.secure, OMX.google.hevc.decoder, OMX.qcom.video.decoder.hevc.low_latency, c2.dolby.avc-hevc.decoder, OMX.google.hevc.decoder
     //p->setDecoders(MediaType::Video, {"MediaCodec:ndk_codec=1", "FFmpeg"});
-    p->setDecoders(MediaType::Video, {"AMediaCodec:dv=0:acquire=latest:ndk_codec=1:java=0:copy=0:surface=1:image=1:async=1:low_latency=1", "FFmpeg"});
+    p->setDecoders(MediaType::Video, kDecs);
     //putenv("EGL_HDR_METADATA=0");
-    putenv("GL_YUV_SAMPLER=1");
     //putenv("LOG_SHADER=1");
     return jlong(pr);
 }

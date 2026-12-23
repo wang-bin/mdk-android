@@ -23,7 +23,7 @@ android {
             // libraries Gradle should build and package with your APK.
             abiFilters 'arm64-v8a'//, 'armeabi-v7a', 'x86', 'x86_64'
         }
-        ndkVersion "29.0.14206865"
+        ndkVersion "30.0.16248370"
     }
 
     buildTypes {
@@ -43,7 +43,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
-    ndkVersion '29.0.14206865'
+    ndkVersion '30.0.16248370'
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
